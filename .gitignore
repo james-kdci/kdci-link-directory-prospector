@@ -1,0 +1,14 @@
+# Local runtime config (per-machine paths)
+.link-prospector/
+config.json
+
+# Live project data (ledgers/runs live in the user's project_root, not the repo)
+ledgers/
+runs/
+prospect-profile.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
