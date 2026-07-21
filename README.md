@@ -33,11 +33,15 @@ load ledger → discover (parallel web search) → dedup (root domain, vs persis
 
 > **Known limitation:** automated fetching can't pierce enterprise anti-bot. Big directories (Clutch, GoodFirms, Manta, Kompass, …) return 403 — they're marked `blocked_known`, **not** dropped as dead. A 403 is a tool limit, not proof the site is gone. This is by design and flagged honestly rather than faked as verified.
 
+## Badge check
+
+Some directories require embedding a badge/widget/HTML snippet on your own domain to get an approved or verified listing — extra work beyond a plain profile submission. The qualify step flags this (never disqualifying): `badge_required` (`yes|no|unknown`) + a one-line note on what's required, so a human can weigh that cost before submitting.
+
 ## Output schema
 
-`run_date, name, homepage_url, submit_url, authority_est, free_or_paid, cost, dofollow, relevance_note, brand_fit, signup_notes, source_query, status, verification`
+`run_date, name, homepage_url, submit_url, authority_est, free_or_paid, cost, dofollow, relevance_note, brand_fit, badge_required, badge_note, signup_notes, source_query, status, verification`
 
-See [`examples/directories_2026-07-16.example.csv`](examples/directories_2026-07-16.example.csv) for real output from a first run.
+See [`examples/directories_2026-07-16.example.csv`](examples/directories_2026-07-16.example.csv) for real output from a first run (predates the `badge_required`/`badge_note` columns).
 
 ## Install
 
@@ -51,6 +55,7 @@ See [`examples/directories_2026-07-16.example.csv`](examples/directories_2026-07
 On first run the skill asks:
 1. **Where to store outputs** — an absolute project-root path (`ledgers/` and `runs/` are created under it).
 2. **Relevance anchor** — copy [`templates/prospect-profile.template.md`](templates/prospect-profile.template.md) to `<project_root>/prospect-profile.md` and fill in your brand(s). This is how the agents judge "does this company fit this directory."
+3. **Prior submissions (optional, one-time)** — already submitted to directories before installing this skill? Hand over a tracking file (CSV/Excel/plain list) and it merges into the ledger as `submitted` so nothing you've already done gets re-surfaced. Asked once, then never again.
 
 Answers are saved to `~/.link-prospector/config.json`, so later runs don't re-ask.
 

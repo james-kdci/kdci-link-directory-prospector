@@ -22,6 +22,8 @@ On the **first run**, before anything else:
    Then write `config.json`: `{"project_root": "<abs path>", "profile_path": "<project_root>/prospect-profile.md"}` and create `<project_root>/ledgers/` + `<project_root>/runs/directories/`.
 3. **If present:** read it, use `project_root` + `profile_path`. Do not re-ask.
 
+**Prior-submissions backfill (one-time, ask once).** Check `config.json` for a `prior_submissions_ingested` flag. If absent, ask: "Have you already submitted to any directories before this skill existed? If you've got a file tracking them (CSV/Excel/plain list), give me the path and I'll merge it into the ledger as `submitted` so they're never re-surfaced." If given a file: read it, normalize each entry to root domain (same rule as ledger dedup), skip anything already in the ledger (never downgrade an existing status), append the rest as new ledger rows with `ledger_status=submitted` — or, if the source file carries its own per-row status (e.g. live/pending/rejected), map it directly instead of flattening everything to `submitted`. Report rows read / new appended / skipped-as-duplicate. Either way (file given or declined), set `prior_submissions_ingested: true` in `config.json` so this is asked at most once.
+
 All paths below are relative to the configured `project_root`.
 
 ---
@@ -58,6 +60,7 @@ All paths below are relative to the configured `project_root`.
 | Authority | Free proxy estimate (`est:LOW|MED|HIGH` + one-line basis) unless a paid authority API (e.g. Semrush) is wired in |
 | Dedup key | Root domain — lowercase, strip scheme + `www.` + path |
 | Tools | WebSearch + WebFetch (via subagents when healthy, inline when limited) |
+| Badge check | Flag-only, never disqualifying. `badge_required`: `yes|no|unknown` + one-line note (e.g. "must embed HTML badge on homepage to get verified listing") |
 
 ---
 
@@ -83,7 +86,9 @@ For each judged domain also set a **verification** status:
 - `flag_verify` — server error / ambiguous submission model. Keep; human must verify before submitting.
 - `assessed` — (degraded mode only) judged without a live fetch because a limit blocked fetching. Flag for a later fetch-confirm pass.
 
-Keepers extract: `submit_url, free_or_paid (+cost), dofollow (yes|no|unknown), authority_est, brand_fit, relevance_note, signup_notes`. Use `unknown` freely; never fabricate.
+**Badge check** — does approval/verification require placing a badge/widget/embed code on the client's own domain? Check the submit/signup page + any "verified badge"/"trust seal" copy. Flag only, never a drop reason: `badge_required` `yes|no|unknown` + one-line note on what's required.
+
+Keepers extract: `submit_url, free_or_paid (+cost), dofollow (yes|no|unknown), authority_est, brand_fit, relevance_note, signup_notes, badge_required (+note)`. Use `unknown` freely; never fabricate.
 
 > **Known limit:** WebFetch cannot pierce enterprise anti-bot — big directories (Clutch, GoodFirms, Manta, Kompass, etc.) return 403. Mark those `blocked_known`, not `dropped_dead`. A 403 is a tool limitation, not evidence the site is dead.
 
@@ -94,12 +99,12 @@ Keepers < target after a wave → run another discovery wave (fresh phrasings; d
 Free before paid → higher authority estimate → stronger relevance. (Within that, `verified` above `blocked_known` above `flag_verify`.)
 
 ### 4.7 Human approval gate
-Present the ranked list as a compact table (name, domain, free/paid, authority, brand fit, verification, one-line note). Ask: approve all / cut rows. **Do not write the CSV before approval.**
+Present the ranked list as a compact table (name, domain, free/paid, authority, brand fit, badge_required, verification, one-line note). Ask: approve all / cut rows. **Do not write the CSV before approval.**
 
 ### 4.8 Output + ledger append
 On approval:
 1. Write `runs/directories/<YYYY-MM-DD>/directories_<YYYY-MM-DD>.csv`, columns:
-   `run_date,name,homepage_url,submit_url,authority_est,free_or_paid,cost,dofollow,relevance_note,brand_fit,signup_notes,source_query,status,verification`
+   `run_date,name,homepage_url,submit_url,authority_est,free_or_paid,cost,dofollow,relevance_note,brand_fit,badge_required,badge_note,signup_notes,source_query,status,verification`
    — `status=NEW` for every row. User-cut rows are excluded.
 2. Append to ledger: approved rows as `surfaced`; user-cut as `rejected`; qualification-dropped domains with their `dropped_*` status. (Do not ledger-bury domains dropped only by non-fetch assessment — leave them for a real fetch-confirm.)
 3. Report: rows in CSV, ledger delta, shortfall + cause (if any), verification breakdown.
@@ -115,4 +120,4 @@ If a run produced `assessed` rows (degraded mode), a later `fetch-confirm` pass 
 ---
 
 ## 6. Output schema reference
-`run_date` · `name` · `homepage_url` · `submit_url` · `authority_est` (`est:LOW|MED|HIGH — basis`) · `free_or_paid` (`free|paid|freemium`) · `cost` · `dofollow` (`yes|no|unknown`) · `relevance_note` · `brand_fit` (`ai|co|both` — adapt to your brands) · `signup_notes` · `source_query` · `status` (`NEW`) · `verification` (`verified|blocked_known|flag_verify|assessed`)
+`run_date` · `name` · `homepage_url` · `submit_url` · `authority_est` (`est:LOW|MED|HIGH — basis`) · `free_or_paid` (`free|paid|freemium`) · `cost` · `dofollow` (`yes|no|unknown`) · `relevance_note` · `brand_fit` (`ai|co|both` — adapt to your brands) · `badge_required` (`yes|no|unknown`) · `badge_note` · `signup_notes` · `source_query` · `status` (`NEW`) · `verification` (`verified|blocked_known|flag_verify|assessed`)
